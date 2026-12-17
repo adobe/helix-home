@@ -9,10 +9,76 @@ allowed-tools: bash
 
 CLI tool for querying AEM Edge Delivery Services CDN logs in ClickHouse. Designed for on-call engineers who need to quickly understand what's happening during an incident.
 
+## Install
+
+The skill is an npm package: `package.json` `bin` maps `klickhaus` to
+`scripts/klickhaus.jsh`, a `#!/usr/bin/env jsh` script.
+
+```bash
+# SLICC 7: as root, for every user
+cd /opt/user && pnpm add <this skill's folder>
+# or for yourself
+pnpm add -g <this skill's folder>
+which klickhaus
+```
+
+Outside SLICC, on macOS or Linux, install [slicc-jsh](https://github.com/ai-ecoverse/slicc-jsh)
+once, then the package:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/ai-ecoverse/slicc-jsh/main/install.sh | sh
+npm install -g ./skills/klickhaus          # from a helix-home checkout
+klickhaus --help
+```
+
+Queries need only Node 22 and `fetch`. Reading credentials from a dashboard tab
+uses `@ai-ecoverse/sliccy-browser` (a dependency, Node 24 or later): in SLICC it
+drives the browser behind `SLICC_CDP_URL`; on a host it needs Chrome with a
+DevTools port (`--remote-debugging-port=9222`, or `SLICC_CDP_URL`).
+
+## Credentials
+
+`klickhaus` sends the ClickHouse user and password as the `X-ClickHouse-User`
+and `X-ClickHouse-Key` headers. For each of the two, the first source that has
+it wins:
+
+1. `KLICKHAUS_USER` and `KLICKHAUS_PASSWORD` in the environment.
+2. `~/.config/klickhaus/config.json` (or `$XDG_CONFIG_HOME/klickhaus/config.json`,
+   or the path in `KLICKHAUS_CONFIG`), mode 600, written by `klickhaus login`.
+3. An open, logged-in `klickhaus.aemstatus.net` tab (localStorage key
+   `clickhouse_credentials`). These are used for that run only; `klickhaus login
+   --from-tab` saves them.
+
+**SLICC 7: keep the password in the vault.** Seal it and let the vault fill the
+header, so no password sits on disk:
+
+```bash
+sealed ask KLICKHAUS_PASSWORD --prompt "ClickHouse password for klickhaus"
+sealed placeholder KLICKHAUS_PASSWORD
+```
+
+Then add the secret, with that placeholder, and a proxy rule to
+`/etc/fnox/config.toml` (with sudo; the user approves the edit):
+
+```toml
+[secrets.KLICKHAUS_PASSWORD]
+provider = "seven"
+value = "<placeholder from sealed placeholder>"
+
+[[proxy.rules]]
+secret = "KLICKHAUS_PASSWORD"
+domain = "s2p5b8wmt5.eastus2.azure.clickhouse.cloud"
+header = "x-clickhouse-key"
+```
+
+`KLICKHAUS_PASSWORD` then holds the placeholder. `klickhaus login --user=NAME`
+checks the login and saves the user name only; with a password in the
+environment it never writes one to the file.
+
 ## Quick start
 
 ```bash
-# First time — store credentials
+# First time: store credentials (or set KLICKHAUS_USER / KLICKHAUS_PASSWORD)
 klickhaus login --user=USERNAME --password=PASSWORD
 
 # Or reuse an open, logged-in klickhaus dashboard tab (no manual creds):
@@ -50,7 +116,7 @@ cat query.sql | klickhaus query
 
 | Command | Purpose |
 |---------|---------|
-| `login` | Store ClickHouse credentials (`--user`/`--password`, or `--from-tab` to reuse a logged-in dashboard tab) |
+| `login` | Check and store ClickHouse credentials (`--user`/`--password`, `--user` with `KLICKHAUS_PASSWORD` set, or `--from-tab` to reuse a logged-in dashboard tab) |
 | `status` | Quick health check: total requests, error rates, top error hosts (last hour) |
 | `errors` | Error breakdown by host, path, status code |
 | `timeseries` | Time series of ok/4xx/5xx traffic |
@@ -106,7 +172,7 @@ Signature-matching finds *symptoms*; these keep you honest about *cause*:
 ## Architecture
 
 - **Database**: ClickHouse Cloud (`helix_logs_production`)
-- **Auth**: Basic auth over HTTPS. Credentials are stored via the per-skill config bridge (a gitignored `.config` next to the skill). If the config is empty, the tool auto-detects credentials from a logged-in `klickhaus.aemstatus.net` browser tab (localStorage key `clickhouse_credentials`) and logs in transparently — so `status`/`errors`/etc. just work when the dashboard is open.
+- **Auth**: HTTPS POST with `X-ClickHouse-User` / `X-ClickHouse-Key` headers (not Basic auth: the vault cannot fill a placeholder inside base64). See [Credentials](#credentials).
 - **Sampling**: Rows are sampled — always uses `sum(weight)` not `count(*)`
 - **Tables**: `delivery` (CDN edge), `admin` (admin service), `backend` (backend services), `da` (Document Authoring)
 - **Key columns**: `timestamp`, `response.status`, `request.host`, `request.url`, `weight`
