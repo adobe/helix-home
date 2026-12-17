@@ -1,0 +1,20 @@
+{
+  "name": "@adobe/klickhaus",
+  "version": "1.0.0",
+  "private": true,
+  "description": "The klickhaus CLI for jsh: queries AEM Edge Delivery Services CDN logs in ClickHouse (status, errors, timeseries, breakdown, logs, investigate, monday, query). `pnpm add` this folder in /opt/user on SLICC 7, or `npm install -g` it on a host with slicc-jsh to put `klickhaus` on PATH.",
+  "bin": {
+    "klickhaus": "scripts/klickhaus.jsh"
+  },
+  "files": [
+    "scripts",
+    "SKILL.md"
+  ],
+  "dependencies": {
+    "@ai-ecoverse/sliccy-browser": "0.2.9"
+  },
+  "license": "Apache-2.0",
+  "engines": {
+    "node": ">=22"
+  }
+}

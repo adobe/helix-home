@@ -1,25 +1,22 @@
-// Klickhaus — CDN incident investigation tool
-// Queries AEM Edge Delivery Services CDN logs in ClickHouse
+#!/usr/bin/env jsh
+// klickhaus — CDN incident investigation tool.
+// Queries AEM Edge Delivery Services CDN logs in ClickHouse.
+//
+// Runs under jsh: in SLICC 7 (slicc-kernel) and on a host with slicc-jsh
+// (https://github.com/ai-ecoverse/slicc-jsh). Only Node builtins and fetch are
+// needed; sliccy:browser (@ai-ecoverse/sliccy-browser) is loaded lazily, and
+// only to read credentials from an open klickhaus dashboard tab.
 
-// Runtime bridges: in the SLICC .jsh runtime former bare globals are exposed
-// via require('sliccy:<name>') / require('fs'). Credentials are persisted
-// through the per-skill config bridge (skill.config), which writes a
-// gitignored `.config` next to the skill — no raw fs to $HOME.
-const skill = require('sliccy:skill');
-
-// Optional browser bridge — used to auto-detect credentials from a logged-in
-// klickhaus web tab. Guarded so the tool still works in environments where the
-// browser bridge is unavailable (e.g. pure CI).
-let browser = null;
-try { browser = require('sliccy:browser'); } catch (_) { /* no browser bridge */ }
+const fs = require('fs');
+const os = require('os');
+const path = require('path');
 
 const CLICKHOUSE_URL = 'https://s2p5b8wmt5.eastus2.azure.clickhouse.cloud/';
 const DATABASE = 'helix_logs_production';
 
 // The klickhaus web dashboard (https://klickhaus.aemstatus.net) stores the
-// ClickHouse basic-auth creds in localStorage under this key as
-// {"user":"...","password":"..."}. If a logged-in tab is open we can reuse it
-// so `klickhaus login` needs no manual credential entry.
+// ClickHouse credentials in localStorage under this key as
+// {"user":"...","password":"..."}.
 const KLICKHAUS_WEB_DOMAIN = 'klickhaus.aemstatus.net';
 const CREDS_LS_KEY = 'clickhouse_credentials';
 
@@ -50,26 +47,66 @@ const DIMENSIONS = {
 };
 
 // --- Config ---
+//
+// `klickhaus login` writes $KLICKHAUS_CONFIG, else
+// $XDG_CONFIG_HOME/klickhaus/config.json, else ~/.config/klickhaus/config.json
+// (mode 0600). It no longer writes a `.config` next to the script: an
+// installed package is not writable by its user (root owns /opt/user in
+// SLICC 7, and a global npm prefix on a host).
+
+function configPath() {
+  const env = process.env || {};
+  if (env.KLICKHAUS_CONFIG) return env.KLICKHAUS_CONFIG;
+  const base = env.XDG_CONFIG_HOME || path.join(env.HOME || os.homedir(), '.config');
+  return path.join(base, 'klickhaus', 'config.json');
+}
 
 async function loadConfig() {
-  // skill.config() reads the parsed JSON from the skill's gitignored `.config`
-  // (returns null when it does not exist yet). Must await before any fallback:
-  // the raw call returns a Promise, which is always truthy.
-  return (await skill.config()) || null;
+  let text;
+  try {
+    text = await fs.promises.readFile(configPath(), 'utf8');
+  } catch (e) {
+    if (e && e.code === 'ENOENT') return null;
+    throw e;
+  }
+  try {
+    return JSON.parse(text);
+  } catch (_) {
+    console.error('Ignoring ' + configPath() + ': not valid JSON.');
+    return null;
+  }
 }
 
 async function saveConfig(config) {
-  // skill.config(updates) shallow-merges and persists to the skill's
-  // gitignored `.config`, returning the merged object.
-  return await skill.config(config);
+  const file = configPath();
+  await fs.promises.mkdir(path.dirname(file), { recursive: true, mode: 0o700 });
+  await fs.promises.writeFile(file, JSON.stringify(config, null, 2) + '\n', { mode: 0o600 });
+  await fs.promises.chmod(file, 0o600);
+  return file;
 }
 
-// Try to read ClickHouse credentials from a logged-in klickhaus web tab.
-// Returns { user, password, source } or null. Never throws — any failure
-// (no browser bridge, no open tab, no stored creds) resolves to null so
-// callers can fall back gracefully.
+// Credentials from the environment. In SLICC 7, KLICKHAUS_PASSWORD is a
+// vault placeholder (`sealed ask KLICKHAUS_PASSWORD` plus a proxy rule for
+// the x-clickhouse-key header); the vault puts the real value in that header
+// on the way out, so no password is on disk or in the process.
+function credsFromEnv() {
+  const env = process.env || {};
+  return {
+    user: env.KLICKHAUS_USER || null,
+    password: env.KLICKHAUS_PASSWORD || null,
+  };
+}
+
+// Read ClickHouse credentials from a logged-in klickhaus web tab, over
+// sliccy:browser (SLICC_CDP_URL in SLICC, a Chrome DevTools port on a host).
+// Returns { user, password } or null; never throws, so callers fall back.
 async function credsFromTab() {
-  if (!browser) return null;
+  let browser;
+  try {
+    browser = require('sliccy:browser');
+  } catch (_) {
+    return null;
+  }
   try {
     const tab = await browser.findTab({ domain: KLICKHAUS_WEB_DOMAIN });
     if (!tab) return null;
@@ -77,56 +114,81 @@ async function credsFromTab() {
     if (!raw) return null;
     const parsed = JSON.parse(raw);
     if (parsed && parsed.user && parsed.password) {
-      return { user: parsed.user, password: parsed.password, source: 'tab' };
+      return { user: parsed.user, password: parsed.password };
     }
   } catch (_) { /* fall through to null */ }
   return null;
 }
 
-// Ensure we have working credentials, auto-detecting from a logged-in
-// klickhaus web tab if the skill config is not yet populated.
-async function ensureAuth() {
-  const config = await loadConfig();
-  if (config && config.user && config.password) return config;
+// Resolve credentials, first match wins for each of user and password:
+// environment, then the config file, then an open dashboard tab. Tab
+// credentials are used for this run only; `klickhaus login --from-tab`
+// saves them.
+let authPromise = null;
+function ensureAuth() {
+  // Commands run queries in parallel: resolve (and report the source) once.
+  if (!authPromise) authPromise = resolveAuth();
+  return authPromise;
+}
 
-  // Not configured yet — try to auto-detect a logged-in klickhaus web tab
-  // before giving up, so the tool works out of the box when the dashboard
-  // is open in the browser.
+async function resolveAuth() {
+  const env = credsFromEnv();
+  let user = env.user;
+  let password = env.password;
+  if (!user || !password) {
+    const config = await loadConfig();
+    if (config) {
+      user = user || config.user || null;
+      password = password || config.password || null;
+    }
+  }
+  if (user && password) return { user, password };
+
   const fromTab = await credsFromTab();
   if (fromTab) {
-    await saveConfig({ user: fromTab.user, password: fromTab.password, logged_in_at: new Date().toISOString(), source: 'tab' });
-    console.error('Detected credentials from an open ' + KLICKHAUS_WEB_DOMAIN + ' tab — logged in automatically.');
-    return { user: fromTab.user, password: fromTab.password };
+    console.error('Using credentials from an open ' + KLICKHAUS_WEB_DOMAIN + ' tab.');
+    return { user: user || fromTab.user, password: password || fromTab.password };
   }
 
-  console.error('Not logged in. Run `klickhaus login` first');
-  console.error('(or open ' + KLICKHAUS_WEB_DOMAIN + ' in a logged-in tab and re-run — creds are picked up automatically).');
+  console.error('Not logged in. Set KLICKHAUS_USER and KLICKHAUS_PASSWORD, run `klickhaus login`,');
+  console.error('or open ' + KLICKHAUS_WEB_DOMAIN + ' in a logged-in tab and re-run.');
   process.exit(1);
+}
+
+// ClickHouse's HTTP interface takes the user and password as headers.
+// A header the vault can fill is the reason not to use Basic auth: the vault
+// cannot replace a placeholder inside a base64 `Authorization` value.
+function authHeaders(creds) {
+  return {
+    'X-ClickHouse-User': creds.user,
+    'X-ClickHouse-Key': creds.password,
+  };
+}
+
+function isAuthError(status, text) {
+  return status === 401 || status === 403 || /AUTHENTICATION_FAILED|Authentication failed|REQUIRED_PASSWORD/.test(text);
 }
 
 // --- Query engine ---
 
 async function runQuery(sql) {
-  const config = await ensureAuth();
+  const creds = await ensureAuth();
   // Request JSON via default_format instead of appending ` FORMAT JSON` to
   // the SQL: an appended clause is silently swallowed when the SQL ends in a
   // `-- comment` line, and ClickHouse then answers in TabSeparated, which
   // response.json() cannot parse.
   const url = CLICKHOUSE_URL + '?database=' + DATABASE + '&default_format=JSON';
-  const auth = btoa(config.user + ':' + config.password);
 
   const response = await fetch(url, {
     method: 'POST',
-    headers: {
-      'Authorization': 'Basic ' + auth,
-    },
+    headers: authHeaders(creds),
     body: sql,
   });
 
   if (!response.ok) {
     const text = await response.text();
-    if (response.status === 401 || text.includes('Authentication failed') || text.includes('REQUIRED_PASSWORD')) {
-      console.error('Authentication failed. Check credentials with `klickhaus login`.');
+    if (isAuthError(response.status, text)) {
+      console.error('Authentication failed for ClickHouse user ' + creds.user + '. Check KLICKHAUS_USER/KLICKHAUS_PASSWORD or run `klickhaus login`.');
       process.exit(1);
     }
     console.error('Query error (' + response.status + '): ' + text.split('\n')[0]);
@@ -187,7 +249,6 @@ function buildWhereClause(opts) {
 // --- Commands ---
 
 async function cmdLogin(args) {
-  // Parse --user= and --password= from args
   let user = null;
   let password = null;
   let fromTabFlag = false;
@@ -199,11 +260,14 @@ async function cmdLogin(args) {
     else if (!password) password = args[i];
   }
 
-  // If no explicit creds were given at all (or --from-tab was requested),
-  // try to pick them up from a logged-in klickhaus web tab. A *partial*
-  // credential (only one of --user/--password) must never silently fall
-  // back to tab creds and override the caller's intent — that case is
-  // rejected explicitly below.
+  // A password in the environment (a vault placeholder in SLICC 7) is never
+  // written to the config file: `login --user=NAME` then stores the name only.
+  const env = credsFromEnv();
+  const passwordFromEnv = !password && !fromTabFlag && Boolean(user) && Boolean(env.password);
+
+  // With no explicit credentials (or with --from-tab), take them from a
+  // logged-in klickhaus web tab. A partial credential never falls back to
+  // tab credentials; that case is rejected below.
   let source = 'manual';
   if (fromTabFlag || (!user && !password)) {
     const fromTab = await credsFromTab();
@@ -214,20 +278,22 @@ async function cmdLogin(args) {
       console.error('Using credentials from an open ' + KLICKHAUS_WEB_DOMAIN + ' tab.');
     } else if (fromTabFlag) {
       console.error('No logged-in ' + KLICKHAUS_WEB_DOMAIN + ' tab found.');
-      console.error('Open the klickhaus dashboard in the browser and log in, then retry — or pass --user/--password.');
+      console.error('Open the klickhaus dashboard in the browser and log in, then retry, or pass --user/--password.');
       process.exit(1);
     }
   }
 
-  if ((user && !password) || (!user && password)) {
-    console.error('Partial credential given: both --user and --password are required.');
-    console.error('Pass both, or use --from-tab to reuse a logged-in ' + KLICKHAUS_WEB_DOMAIN + ' tab.');
+  const testPassword = passwordFromEnv ? env.password : password;
+
+  if ((user && !testPassword) || (!user && testPassword)) {
+    console.error('Partial credential given: both --user and --password are required');
+    console.error('(or --user with KLICKHAUS_PASSWORD set). Or use --from-tab to reuse a logged-in ' + KLICKHAUS_WEB_DOMAIN + ' tab.');
     process.exit(1);
   }
 
-  if (!user || !password) {
+  if (!user || !testPassword) {
     console.error('Usage: klickhaus login --user=USERNAME --password=PASSWORD');
-    console.error('   or: klickhaus login USERNAME PASSWORD');
+    console.error('   or: klickhaus login --user=USERNAME   (password in KLICKHAUS_PASSWORD)');
     console.error('   or: klickhaus login --from-tab   (reuse an open, logged-in ' + KLICKHAUS_WEB_DOMAIN + ' tab)');
     console.error('');
     console.error('URL: ' + CLICKHOUSE_URL);
@@ -236,12 +302,10 @@ async function cmdLogin(args) {
   }
 
   // Test the connection
-  const auth = btoa(user + ':' + password);
-  const testUrl = CLICKHOUSE_URL + '?database=' + DATABASE;
-  const resp = await fetch(testUrl, {
+  const resp = await fetch(CLICKHOUSE_URL + '?database=' + DATABASE + '&default_format=JSON', {
     method: 'POST',
-    headers: { 'Authorization': 'Basic ' + auth },
-    body: 'SELECT 1 FORMAT JSON',
+    headers: authHeaders({ user, password: testPassword }),
+    body: 'SELECT 1',
   });
 
   if (!resp.ok) {
@@ -250,8 +314,12 @@ async function cmdLogin(args) {
     process.exit(1);
   }
 
-  await saveConfig({ user, password, logged_in_at: new Date().toISOString(), source });
-  console.log('Login successful. Credentials saved to the klickhaus skill config (gitignored).');
+  const saved = { user, logged_in_at: new Date().toISOString(), source };
+  if (!passwordFromEnv) saved.password = password;
+  const file = await saveConfig(saved);
+  console.log('Login successful. ' + (passwordFromEnv
+    ? 'User saved to ' + file + '; the password stays in KLICKHAUS_PASSWORD.'
+    : 'Credentials saved to ' + file + ' (mode 600).'));
   console.log('');
   console.log('Try:');
   console.log('  klickhaus status');
@@ -688,9 +756,6 @@ async function cmdQuery(args) {
   const fileArg = args.find(a => a.startsWith('--file='));
   if (fileArg) {
     const filePath = fileArg.split('=').slice(1).join('=');
-    // The SLICC VFS fs bridge must be require()'d; its sync API (readFileSync)
-    // behaves like Node's, unlike the promise-style methods.
-    const fs = require('fs');
     sql = fs.readFileSync(filePath, 'utf8');
   } else if (sqlArgs.length > 0) {
     sql = sqlArgs.join(' ');
@@ -712,7 +777,11 @@ async function cmdQuery(args) {
 function showHelp() {
   console.log('klickhaus — CDN incident investigation tool\n');
   console.log('Setup:');
-  console.log('  login                        Store ClickHouse credentials\n');
+  console.log('  login                        Store ClickHouse credentials (--user/--password, or --from-tab)\n');
+  console.log('Credentials, first match wins:');
+  console.log('  KLICKHAUS_USER, KLICKHAUS_PASSWORD   environment (in SLICC 7, a vault placeholder)');
+  console.log('  ' + configPath().replace(os.homedir(), '~') + '   written by login');
+  console.log('  an open, logged-in ' + KLICKHAUS_WEB_DOMAIN + ' tab\n');
   console.log('Commands:');
   console.log('  status                       Quick health check (last hour)');
   console.log('  errors [FLAGS]               Error breakdown by host, path, status');
