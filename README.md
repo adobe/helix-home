@@ -19,7 +19,7 @@ Read all of this.
 ## Developing Helix
 
 * [All Helix Repositories](https://github.com/search?q=topic%3Ahelix+org%3Aadobe&type=Repositories)
-* [Helix Project Board](https://github.com/orgs/adobe/projects/2) (restricted access)
+* Helix Project Board (restricted access)
 * Javacript code style should follow the [Airbnb JavaScript Style Guide()](https://github.com/airbnb/javascript)
 
 ## Hackathons
