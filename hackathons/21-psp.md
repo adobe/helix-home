@@ -1,4 +1,4 @@
-# Helix Operations Workshop XIXI
+# Helix Operations Workshop XXI
 
 February 1st to 5th 2027, The Flannery Exchange, Palm Springs, CA
 
