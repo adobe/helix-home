@@ -17,7 +17,7 @@ This document describes an outdated architecture, but it can be helpful to trace
 
 Franklin 3 delivers the core feature set of Franklin (high-performance websites with low code and zero-friction authoring) in a simplified architecture that optimizes stability and availability.
 
-![](./Franklin%20Architecture/Helix%203%20Stack.png)
+![Helix 3 Stack](./diagrams/helix-3-stack.svg)
 
 ### Preface
 

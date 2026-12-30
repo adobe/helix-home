@@ -1,0 +1,133 @@
+// Who delivers, authors and observes a site in Franklin 4 Stack (Cloudflare), and what they share.
+// How to change and render it: README.md
+digraph {
+  label="Franklin 4 Stack (Cloudflare)";
+  subgraph cluster_edge {
+    at="294,418,1524,831"; label="EDGE"; labeljust=l; tint=green;
+    c_rum [at="168,136", fmc=channel, request=true, label="(Sampled)"];
+    rum [at="170,207,214,56", label="RUM Collector"];
+    visitor [at="460,75,78,78", fmc=person, label="Visitor"];
+    c_visit [at="460,146", fmc=channel, label=""];
+    byocdn [at="460,206,78,56", label="BYO CDN"];
+    byocache [at="584,206,110,56", fmc=storage, label="Cache"];
+    c_outer [at="460,348", fmc=channel, request=true, label=""];
+    outer [at="519,514,238,55", label="Outer CDN\n*.hlx-cloudflare.live"];
+    outercache [at="726,514,110,56", fmc=storage, label="Cache"];
+    c_inner [at="521,599", fmc=channel, request=true, label=""];
+    subgraph cluster_inner {
+      at="285,713,710,95"; fmc=agent; label="Inner CDN *.hlx-cloudflare.page";
+      media [at="55,722,214,56", label="Media"];
+      subgraph cluster_pipeline { at="288,722,228,61"; fmc=agent; label="Pipeline Worker";
+      p_html [at="205,733,51,22", label="HTML"];
+      p_json [at="259,733,51,22", label="JSON"];
+      p_plain [at="314,733,51,22", label="Plain"];
+      p_forms [at="370,733,53,22", label="Forms"]; }
+      static [at="519,722,214,56", label="Static"];
+    }
+    dictionary [at="738,729,124,42", fmc=storage, label="Workers KV"];
+  }
+  subgraph cluster_ops {
+    at="-44,456,848,296"; label="OPS"; labeljust=l; tint=yellow;
+    coralogix [at="48,514,143,56", fmc=storage, label="Coralogix"];
+    bigquery [at="285,514,143,56", fmc=storage, label="Google BigQuery"];
+  }
+  subgraph cluster_pipe {
+    at="96,979,1128,291"; label="PIPE"; labeljust=l; tint=cyan;
+    subgraph cluster_s3 {
+      at="289,1055,705,90"; fmc=storage; label="Cloudflare R2";
+      subgraph cluster_mediabus { at="53,1061,174,60"; fmc=storage; label="Media Bus";
+        mediabus [at="32,1072,122,21", fmc=storage, label="<content-bus-id-1>"];
+        mediabus2 [at="100,1072,10,6", fmc=dots];
+        mediabus3 [at="122,1072,30,21", fmc=storage, label="<n>"];
+      }
+      subgraph cluster_contentbus { at="299,1061,289,60"; fmc=storage; label="Content Bus";
+        contentbus [at="219,1072,121,21", fmc=storage, label="<content-bus-id-1>"];
+        contentbus2 [at="343,1072,121,21", fmc=storage, label="<content-bus-id-2>"];
+        contentbus3 [at="408,1072,8,6", fmc=dots];
+        contentbus4 [at="427,1072,27,21", fmc=storage, label="<n>"];
+      }
+      subgraph cluster_codebus { at="543,1061,165,60"; fmc=storage; label="Code Bus";
+        codebus [at="524,1072,122,21", fmc=storage, label="<owner-repo-ref>"];
+        codebus2 [at="590,1072,8,6", fmc=dots];
+        codebus3 [at="609,1072,27,21", fmc=storage, label="<n>"];
+      }
+    }
+  }
+  subgraph cluster_author {
+    at="294,1443,1524,637"; label="AUTHOR"; labeljust=l; tint=pink;
+    subgraph cluster_admin {
+      at="199,1193,884,110"; fmc=agent; label="Helix Admin";
+      a_forms [at="-186,1195,73,56", label="Forms"];
+      a_cache [at="-100,1195,73,56", label="Cache"];
+      a_proxy [at="-11,1195,79,56", label="Content\nProxy"];
+      a_contentbus [at="79,1195,73,56", label="Content-\nbus"];
+      a_lookup [at="165,1195,73,56", label="Lookup"];
+      a_live [at="251,1195,73,56", label="Live"];
+      a_preview [at="337,1195,73,56", label="Preview"];
+      a_index [at="424,1195,73,56", label="Index"];
+      a_codebus [at="510,1195,73,56", label="Codebus"];
+      a_redirects [at="597,1195,75,56", label="Redirects"];
+    }
+    c_gdocs [at="-99,1290", fmc=channel, request=true, label=""];
+    c_word [at="179,1290", fmc=channel, request=true, label=""];
+    gdocs [at="-99,1363,120,56", label="Google Docs\nMarkdown Adapter"];
+    word [at="179,1363,120,56", label="Word\nMarkdown Adapter"];
+    c_sidekick [at="-415,1302", fmc=channel, request=back, label=""];
+    c_slack [at="-323,1301", fmc=channel, request=back, label=""];
+    sidekick [at="-415,1379,78,56", label="Helix\nSidekick"];
+    slack [at="-324,1379,78,56", label="Slack Bot"];
+    c_author1 [at="-389,1493", fmc=channel, request=back, label=""];
+    c_author2 [at="-350,1493", fmc=channel, request=back, label=""];
+    author [at="-369,1581,78,78", fmc=person, label="Author"];
+    subgraph cluster_byo {
+      at="59,1589,500,130"; fmc=storage; label="BYO Content"; labelloc=b;
+      subgraph cluster_gdrive { at="-81,1581,174,68"; fmc=storage; label="Google Drive"; labelloc=t;
+        docs [at="-119,1590,69,31", fmc=storage, label="Docs"]; sheets [at="-42,1590,69,31", fmc=storage, label="Sheets"]; }
+      subgraph cluster_sharepoint { at="188,1581,181,68"; fmc=storage; label="Sharepoint"; labelloc=t;
+        worddocs [at="145,1590,69,31", fmc=storage, label="Word"]; excel [at="231,1590,69,31", fmc=storage, label="Excel"]; }
+    }
+    c_index [at="755,1493", fmc=channel, request=back, label=""];
+    indexer [at="755,1572,88,56", label="Indexer"];
+    forms [at="757,1676,87,56", label="Forms\nService"];
+    subgraph cluster_sqs { at="914,1564,159,109"; fmc=storage; label="AWS SQS"; labelloc=b;
+      indexqueue [at="914,1554,125,60", fmc=storage, label="Index Queue (1:1)"]; }
+    subgraph cluster_servicebus { at="914,1686,159,109"; fmc=storage; label="Azure Service Bus"; labelloc=b;
+      formsqueue [at="914,1676,125,60", fmc=storage, label="Forms Queue (1:1)"]; }
+  }
+  subgraph cluster_dev {
+    at="858,1097,395,526"; label="DEV"; labeljust=r; tint=blue;
+    c_preview [at="992,974", fmc=channel, request=back, label=""];
+    cli [at="992,1051,78,56", label="Helix CLI"];
+    c_dev [at="992,1128", fmc=channel, request=back, label=""];
+    github [at="809,1229,165,56", fmc=storage, label="GitHub"];
+    developer [at="992,1228,78,78", fmc=person, label="Developer"];
+    c_bot [at="695,1320", fmc=channel, request=back, label=""];
+    bot [at="809,1320,131,56", label="GitHub Bot"];
+  }
+
+  // Delivery: who asks whom, from the visitor down.
+  visitor -> c_rum [dir=none, style=dotted]; c_rum -> rum [dir=none];
+  visitor -> c_visit -> byocdn -> c_outer -> outer -> c_inner [dir=none]; c_inner -> static [dir=none, lhead=cluster_inner];
+  byocdn -> byocache [dir=both]; outer -> outercache [dir=both]; static -> dictionary [dir=back, ltail=cluster_inner];
+  rum -> coralogix; rum -> bigquery; media -> coralogix [ltail=cluster_inner]; p_html -> bigquery [ltail=cluster_inner];
+
+  // What they read.
+  media -> mediabus [dir=back, lhead=cluster_mediabus];
+  p_json -> contentbus [dir=back, ltail=cluster_pipeline, lhead=cluster_contentbus]; p_plain -> codebus [dir=back, ltail=cluster_pipeline, lhead=cluster_codebus];
+  static -> contentbus [dir=back, lhead=cluster_contentbus]; static -> codebus [dir=back, lhead=cluster_codebus];
+  p_forms -> formsqueue [lhead=cluster_servicebus];
+
+  // Authoring: Helix Admin changes the buses and purges the caches.
+  a_proxy -> mediabus [dir=both, ltail=cluster_admin, lhead=cluster_mediabus]; a_live -> contentbus [dir=both, ltail=cluster_admin, lhead=cluster_contentbus]; a_codebus -> codebus [dir=both, ltail=cluster_admin, lhead=cluster_codebus];
+  a_redirects -> dictionary [ltail=cluster_admin]; a_redirects -> byocache [ltail=cluster_admin];
+  a_forms -> c_sidekick [dir=none, ltail=cluster_admin]; c_sidekick -> sidekick -> c_author1 -> author [dir=none];
+  a_forms -> c_slack [dir=none, ltail=cluster_admin]; c_slack -> slack -> c_author2 -> author [dir=none]; slack -> mediabus [lhead=cluster_mediabus];
+  a_proxy -> c_gdocs -> gdocs [dir=none]; a_proxy -> c_word -> word [dir=none]; gdocs -> docs [dir=back]; word -> worddocs [dir=back];
+  a_live -> excel [ltail=cluster_admin, lhead=cluster_byo]; author -> docs [dir=both, lhead=cluster_byo];
+  a_preview -> c_index -> indexer [dir=none]; a_index -> indexqueue; indexer -> indexqueue [dir=both]; indexer -> excel [lhead=cluster_byo];
+  forms -> formsqueue [dir=both]; forms -> excel [lhead=cluster_byo];
+
+  // Development.
+  static -> c_preview [dir=none, ltail=cluster_inner]; c_preview -> cli -> c_dev -> developer [dir=none];
+  developer -> github [dir=both]; a_redirects -> github [dir=back, ltail=cluster_admin]; bot -> github [dir=back]; a_codebus -> c_bot -> bot [dir=none];
+}

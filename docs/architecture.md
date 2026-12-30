@@ -54,7 +54,7 @@ Unless otherwise indicated, inter-service communication is based on HTTPS.
 
 The AWS Delivery Stack is the primary delivery stack for Helix 6. It is responsible for delivering the content to the end user.
 
-![Helix 6 Stack (AWS)](https://github.com/adobe/helix-home/blob/main/docs/Helix%20Architecture/Helix%206%20Stack%20(AWS).png)
+![Helix 6 Stack (AWS)](./diagrams/helix-6-stack-aws.svg)
 
 #### EDGE on Fastly
 
@@ -121,7 +121,7 @@ a Web UI.
 
 The Helix 6 stack diagram also shows Outer CDN request logs flowing to Klickhaus for analysis, alongside the sampled RUM data processed through the Data Bus and RUM Bundler.
 
-![](./Franklin%20Architecture/Operational%20Telemetry.png)
+![Operational Telemetry](./diagrams/operational-telemetry.svg)
 
 Within Operational Telemetry, four big areas are:
 
@@ -171,7 +171,7 @@ The Cloudflare Delivery Stack was documented as the secondary delivery stack for
 
 For the earlier secondary-stack design, see the [Helix 5 architecture document](architecture-v5.md#cloudflare-delivery-stack) and this diagram:
 
-![](./Franklin%20Architecture/Franklin%204%20Stack%20(Cloudflare).png)
+![Franklin 4 Stack (Cloudflare)](./diagrams/franklin-4-stack-cloudflare.svg)
 
 The biggest architectural difference is that in Cloudflare, the inner CDN and and the pipeline are combined in a single service that is using a Cloudflare Worker.
 

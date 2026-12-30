@@ -48,7 +48,7 @@ Unless otherwise indicated, inter-service communication is based on HTTPS.
 
 The AWS Delivery Stack is the primary delivery stack for Franklin 4. It is responsible for delivering the content to the end user. At this time, the majority of Franklin sites are delivered through this stack.
 
-![](./Franklin%20Architecture/Franklin%204%20Stack%20(AWS).png)
+![Franklin 4 Stack (AWS)](./diagrams/franklin-4-stack-aws.svg)
 
 #### EDGE on Fastly
 
@@ -89,7 +89,7 @@ All content that is delivered through the pipeline and some content that is serv
 
 The Cloudflare Delivery Stack is the secondary delivery stack for Franklin 4. It is responsible for delivering the content to the end user.
 
-![](./Franklin%20Architecture/Franklin%204%20Stack%20(Cloudflare).png)
+![Franklin 4 Stack (Cloudflare)](./diagrams/franklin-4-stack-cloudflare.svg)
 
 The biggest architectural difference is that in Cloudflare, the inner CDN and and the pipeline are combined in a single service that is using a Cloudflare Worker.
 #### EDGE on Cloudflare

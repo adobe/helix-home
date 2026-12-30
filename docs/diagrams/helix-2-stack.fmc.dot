@@ -1,0 +1,151 @@
+// Who delivers, renders and indexes a site in Helix 2, and what they share.
+// How to change and render it: README.md
+digraph {
+  label="Helix 2 Stack";
+  subgraph cluster_edge {
+    at="441,408,1123,768"; label="EDGE"; labeljust=r; tint=green;
+    visitor [at="460,75,78,78", fmc=person, label="Visitor"];
+    c_visit [at="460,146", fmc=channel, label=""];
+    outer [at="460,206,78,56", label="Outer CDN"];
+    c_shield [at="460,263", fmc=channel, request=true, label=""];
+    outershield [at="460,326,78,56", label="Outer CDN\nShield"];
+    subgraph cluster_outercache { labeljust=l; at="602,264,143,211"; fmc=storage; label="";
+      outeredge [at="601,206,110,56", fmc=storage, label="Edge Cache"]; outershieldcache [at="601,300,110,108", fmc=storage, label="Shield Cache"]; }
+    c_inner [at="460,440", fmc=channel, request=true, label=""];
+    c_open [at="521,440", fmc=channel, request=true, label=""];
+    c_fetch [at="579,440", fmc=channel, request=true, label=""];
+    inner [at="519,514,238,55", label="Inner CDN"];
+    c_innershield [at="519,593", fmc=channel, request=true, label=""];
+    subgraph cluster_innercache { labeljust=l; at="763,619,143,309"; fmc=storage; label="";
+      inneredge [at="762,521,110,72", fmc=storage, label="Edge Cache"]; innershieldcache [at="762,664,110,199", fmc=storage, label="Shield Cache"]; }
+    subgraph cluster_cdnconfig { labeljust=l; at="286,701,733,148"; fmc=storage; dashed=true; label="CDN Configuration";
+      subgraph cluster_innershield { labeljust=l; at="289,712,702,99"; fmc=agent; label="Inner CDN Shield";
+      blob [at="-18,722,69,56", label="Blob"];
+      content [at="71,722,72,56", label="Content"];
+      query [at="158,722,69,56", label="Query"];
+      cgibin [at="246,722,69,56", label="cgi-bin"];
+      purge [at="333,722,69,56", label="Purge"];
+      embed [at="422,722,69,56", label="Embed"];
+      dispatch [at="512,722,73,56", label="Dispatch"];
+      raw [at="597,722,75,56", label="Static/Raw"]; } }
+  }
+  subgraph cluster_pipe {
+    at="441,1181,1123,779"; label="PIPE"; labeljust=l; tint=cyan;
+    c_content [at="70,796", fmc=channel, request=true, label=""];
+    c_query [at="158,796", fmc=channel, request=true, label=""];
+    c_cgibin [at="246,796", fmc=channel, request=true, label=""];
+    c_purge [at="335,796", fmc=channel, request=true, label=""];
+    c_embed [at="422,796", fmc=channel, request=true, label=""];
+    c_dispatch [at="510,796", fmc=channel, request=true, label=""];
+    c_resolve [at="623,855", fmc=channel, request=true, label=""];
+    c_redirect [at="478,926", fmc=channel, request=true, label=""];
+    c_staticaction [at="623,993", fmc=channel, request=true, label=""];
+    c_htmlaction [at="545,1048", fmc=channel, request=true, label=""];
+    c_msword [at="29,1090", fmc=channel, request=true, label=""];
+    c_gdocs [at="151,1090", fmc=channel, request=true, label=""];
+    c_proxydata [at="239,1090", fmc=channel, request=true, label=""];
+    c_querydata [at="276,1090", fmc=channel, request=true, label=""];
+    c_redirectdata [at="313,1090", fmc=channel, request=true, label=""];
+    c_runquery [at="276,1259", fmc=channel, request=true, label=""];
+    proxy [at="70,855,78,56", label="Content\nProxy"];
+    queryindex [at="160,855,78,56", label="Query\nIndex"];
+    purger [at="334,855,78,56", label="Purge"];
+    embedder [at="422,855,78,56", label="Embed"];
+    dispatcher [at="511,855,78,56", label="Dispatch"];
+    resolve [at="702,855,78,56", label="Resolve Git\nReference"];
+    fallback [at="835,854,130,65", fmc=storage, label="Git Repository\nStatic Fallback"];
+    blobstore [at="-18,935,107,56", fmc=storage, label="Azure Blob Store"];
+    redirect [at="478,994,78,56", label="Redirect"];
+    staticaction [at="702,993,78,56", label="Static\nAction"];
+    contentrepo [at="926,996,130,65", fmc=storage, label="Git Repository\nfor Content"];
+    msword [at="-14,1165,96,62", label="MS Word\nMarkdown\nAdapter"];
+    gdocs [at="151,1165,96,62", label="Google Docs\nMarkdown\nAdapter"];
+    dataembed [at="276,1163,114,56", label="Data Embed"];
+    office [at="-14,1259,143,56", fmc=storage, label="Office 365"];
+    gdrive [at="151,1259,143,56", fmc=storage, label="Google Drive"];
+    subgraph cluster_actions { at="497,1321,246,442"; fmc=storage; dashed=true; label="Custom OpenWhisk Actions"; labelloc=b;
+      cgiactions [at="422,1242,81,56", label="“cgi-bin”\nactions"];
+      subgraph cluster_htmlaction { at="545,1314,122,386"; fmc=agent; label="HTML Action"; labelloc=b;
+        fetch [at="545,1157,78,47", label="Fetch"]; fetch_dots [at="545,1192,10,13", fmc=dots];
+        parse [at="545,1226,78,47", label="Parse"]; parse_dots [at="545,1261,10,13", fmc=dots];
+        prejs [at="545,1295,78,47", label="Pre-JS*"]; prejs_dots [at="545,1330,10,13", fmc=dots];
+        template [at="545,1364,78,47", label="Template"]; template_dots [at="545,1399,10,13", fmc=dots];
+        serialize [at="545,1433,78,47", label="Serialize"];
+      } }
+  }
+  subgraph cluster_ops {
+    at="134,316,510,585"; label="OPS"; labeljust=l; tint=yellow;
+    operator [at="252,246,78,78", fmc=person, label="Operator"];
+    c_operate [at="252,324", fmc=channel, label=""];
+    publishcli [at="252,392,78,56", label="Helix CLI\npublish"];
+    c_logging [at="163,441", fmc=channel, request=true, label=""];
+    c_publish [at="285,454", fmc=channel, request=true, label=""];
+    logging [at="162,513,78,56", label="Helix\nLogging"];
+    publish [at="286,513,78,56", label="Helix\nPublish"];
+    coralogix [at="-25,513,143,56", fmc=storage, label="Coralogix"];
+  }
+  subgraph cluster_dev {
+    at="822,1334,361,473"; label="DEV"; labeljust=r; tint=blue;
+    developer [at="923,1316,78,78", fmc=person, label="Developer"];
+    c_deploy [at="838,1315", fmc=channel, request=back, label=""];
+    deploycli [at="759,1315,78,56", label="Helix CLI\ndeploy"];
+    subgraph cluster_coderepo { labeljust=l; at="759,1470,179,177"; fmc=storage; label="Git Repository for Code"; labelloc=b;
+      templates [at="759,1425,110,56", fmc=storage, label="Templates"]; prejsfile [at="759,1494,110,56", fmc=storage, label="pre.js"]; }
+  }
+  subgraph cluster_index {
+    at="441,1960,1123,780"; label="INDEX"; labeljust=l; tint=pink;
+    bigquery [at="71,1627,124,56", fmc=storage, label="Google BigQuery"];
+    runquery [at="225,1627,81,56", label="Helix Run\nQuery"];
+    onedrivelistener [at="-16,1830,122,56", label="OneDrive Listener"];
+    gdrivelistener [at="151,1830,122,56", label="GDrive Listener"];
+    subgraph cluster_indices { at="333,1797,143,164"; fmc=storage; label="Indices";
+      algolia [at="332,1771,110,56", fmc=storage, label="Algolia"]; azuresearch [at="332,1836,110,56", fmc=storage, label="Azure Search"]; }
+    githubbot [at="963,1830,64,56", label="GitHub\nBot"];
+    subgraph cluster_servicebus { at="344,2063,159,278"; fmc=storage; label="Azure ServiceBus";
+      topics [at="345,2037,110,153", fmc=storage, label="Topics (1:n)"]; queue [at="345,2158,110,52", fmc=storage, label="Queue (1:1)"]; }
+    controller [at="547,2043,78,56", multi=true, label="Task\nController"];
+    c_indexfiles [at="686,2056", fmc=channel, request=true, label=""];
+    c_cacheflush [at="843,2026", fmc=channel, request=true, label=""];
+    subgraph cluster_worker1 { at="686,2140,122,99"; fmc=agent; label="Task Worker"; indexfiles [at="686,2148,91,56", label="Index Files"]; }
+    subgraph cluster_worker2 { at="842,2140,122,99"; fmc=agent; label="Task Worker"; cacheflush [at="842,2148,91,56", label="Cache Flush"]; }
+    subgraph cluster_tables { at="765,2282,303,101"; fmc=storage; label="Azure Tables"; labelloc=b;
+      queue1 [at="686,2272,110,56", fmc=storage, label="Task Queue"]; queue2 [at="842,2272,110,56", fmc=storage, label="Task Queue"]; }
+    excelindexer [at="344,2285,78,56", label="Excel\nIndexer"];
+  }
+
+  // Delivery: who asks whom, from the visitor down.
+  visitor -> c_visit -> outer -> c_shield -> outershield -> c_inner -> inner [dir=none]; c_open -> inner [dir=none];
+  outer -> outeredge [dir=both]; outershield -> outershieldcache [dir=both]; inner -> inneredge [dir=both];
+  inner -> c_innershield [dir=none]; c_innershield -> dispatch [dir=none, lhead=cluster_innershield];
+  raw -> innershieldcache [dir=both, ltail=cluster_innershield];
+  content -> c_content -> proxy [dir=none]; query -> c_query -> queryindex [dir=none]; cgibin -> c_cgibin -> cgiactions [dir=none];
+  purge -> c_purge -> purger [dir=none]; embed -> c_embed -> embedder [dir=none]; dispatch -> c_dispatch -> dispatcher [dir=none];
+  blob -> blobstore [dir=back]; raw -> fallback [dir=back]; query -> algolia [dir=back, lhead=cluster_indices]; queryindex -> algolia [dir=back, lhead=cluster_indices];
+
+  // The pipeline.
+  dispatcher -> c_resolve -> resolve [dir=none]; dispatcher -> c_staticaction -> staticaction [dir=none]; dispatcher -> c_redirect -> redirect [dir=none];
+  dispatcher -> c_htmlaction [dir=none]; c_htmlaction -> fetch [dir=none, lhead=cluster_htmlaction]; fetch -> c_fetch -> inner [dir=none];
+  resolve -> contentrepo [dir=back]; proxy -> contentrepo [dir=back]; staticaction -> fallback [dir=back];
+  proxy -> c_msword -> msword [dir=none]; proxy -> c_gdocs -> gdocs [dir=none]; proxy -> c_proxydata -> dataembed [dir=none];
+  queryindex -> c_querydata -> dataembed [dir=none]; redirect -> c_redirectdata -> dataembed [dir=none]; dataembed -> c_runquery -> runquery [dir=none];
+  msword -> blobstore; gdocs -> blobstore; msword -> office [dir=back]; gdocs -> gdrive [dir=back];
+  dataembed -> office [dir=back]; dataembed -> gdrive [dir=back]; runquery -> bigquery [dir=back];
+
+  // Operations.
+  operator -> c_operate -> publishcli [dir=none]; publishcli -> c_logging -> logging [dir=none]; publishcli -> c_publish -> publish [dir=none];
+  logging -> query [lhead=cluster_cdnconfig]; publish -> purge [lhead=cluster_cdnconfig]; publishcli -> inneredge [lhead=cluster_innercache];
+  blob -> coralogix [ltail=cluster_innershield]; blob -> bigquery [ltail=cluster_innershield];
+
+  // Development.
+  deploycli -> c_deploy -> developer [dir=none]; developer -> templates [dir=both, lhead=cluster_coderepo];
+  deploycli -> templates [dir=back, lhead=cluster_coderepo]; deploycli -> fetch [lhead=cluster_actions];
+
+  // Indexing: what changes goes through the topics to the workers.
+  onedrivelistener -> office [dir=back]; gdrivelistener -> gdrive [dir=back]; githubbot -> contentrepo [dir=back];
+  onedrivelistener -> topics; gdrivelistener -> topics; githubbot -> topics; controller -> topics [dir=back];
+  controller -> c_indexfiles [dir=none]; c_indexfiles -> indexfiles [dir=none, lhead=cluster_worker1];
+  controller -> c_cacheflush [dir=none]; c_cacheflush -> cacheflush [dir=none, lhead=cluster_worker2];
+  indexfiles -> queue1 [dir=both, ltail=cluster_worker1]; cacheflush -> queue2 [dir=both, ltail=cluster_worker2];
+  indexfiles -> azuresearch [lhead=cluster_indices]; indexfiles -> queue; cacheflush -> innershieldcache [lhead=cluster_innercache];
+  excelindexer -> queue [dir=both]; excelindexer -> office;
+}

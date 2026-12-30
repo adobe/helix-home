@@ -1,0 +1,53 @@
+// How telemetry is collected from sites and analyzed.
+// How to change and render it: README.md
+digraph {
+  label="Operational Telemetry";
+  subgraph cluster_collect {
+    at="1521,496,416,862"; label="COLLECT"; labeljust=l; tint=yellow;
+    subgraph cluster_collector { at="1531,510,307,500"; fmc=agent; label="helix-rum-collector (Fastly, Cloudflare)";
+      top [at="1526,339", fmc=channel, label="top checkpoint"]; error [at="1526,586", fmc=channel, label="error checkpoint"]; cwv [at="1526,634", fmc=channel, label="cwv checkpoint"]; others [at="1526,682", fmc=channel, label="… checkpoint"]; }
+    databus [at="1422,864,101,65", fmc=storage, label="Data Bus (S3)"];
+    bigquery [at="1534,864,107,65", fmc=storage, label="Google\nBigQuery"];
+    coralogix [at="1643,864,95,65", fmc=storage, label="Coralogix"];
+  }
+  subgraph cluster_script {
+    at="1918,496,377,862"; label="SCRIPT"; labeljust=l; tint=blue;
+    subgraph cluster_js { at="1925,358,308,205"; fmc=agent; label="helix-rum-js";
+      js404 [at="1824,337,86,86", label="404.js"]; standalone [at="1950,416,99,57", label="standalone.js"]; micro [at="1950,312,99,57", label="micro.js"]; }
+    subgraph cluster_enhancer { at="1925,634,308,198"; fmc=agent; label="helix-rum-enhancer";
+      index [at="1808,647,55,144", label="index.js"];
+      a11y [at="1951,588,70,26", label="a11y.js"];
+      cwvjs [at="1951,627,70,26", label="cwv.js"];
+      formjs [at="1951,666,70,26", label="form.js"];
+      martech [at="1951,706,70,26", label="martech.js"];
+      onetrust [at="2032,588,83,26", label="onetrust.js"];
+      video [at="2032,627,83,26", label="video.js"];
+      webcomp [at="2032,666,83,26", label="webcomp.js"];
+      more [at="2032,706,83,26", label="….js"]; }
+  }
+  subgraph cluster_site {
+    at="2390,496,568,862"; label="SITE DOM"; labeljust=r; tint=pink;
+    subgraph cluster_cloud { labeljust=l; at="2308,183,299,135"; fmc=agent; label="AEM Cloud Service (Traditional)"; cloud [at="2220,194,99,86", label="micro.js\n(injected)"]; }
+    subgraph cluster_live { labeljust=l; at="2308,338,299,135"; fmc=agent; label="aem.live"; live [at="2220,348,99,86", label="aem.js\n(embedded)"]; }
+    subgraph cluster_other { labeljust=l; at="2308,504,299,135"; fmc=agent; label="Other/Standalone"; other [at="2227,515,112,86", label="standalone.js\n(<script src>)"]; }
+  }
+  subgraph cluster_analyze {
+    at="1994,1099,1361,344"; label="ANALYZE"; labeljust=r; tint=green;
+    bundler [at="1433,1117,86,266", label="helix-rum-\nbundler"];
+    c_explorer [at="1531,1052", fmc=channel, request=back, label=""]; c_oversight [at="1531,1120", fmc=channel, request=back, label=""]; c_spacecat [at="1531,1188", fmc=channel, request=back, label=""];
+    explorer [at="1628,1052,86,27", label="explorer"]; oversight [at="1628,1120,86,27", label="oversight"]; spacecat [at="1628,1188,86,27", label="spacecat"];
+  }
+
+  // A site loads the script; sampled visits load the rest.
+  micro -> cloud [ltail=cluster_js, lhead=cluster_cloud]; micro -> live [ltail=cluster_js, lhead=cluster_live]; micro -> other [ltail=cluster_js, lhead=cluster_other];
+  micro -> standalone [condition="load if sampled"]; standalone -> a11y [lhead=cluster_enhancer, condition="load if sampled"]; index -> martech [condition="load if needed"];
+  webcomp -> cloud [ltail=cluster_enhancer, lhead=cluster_cloud]; webcomp -> live [ltail=cluster_enhancer, lhead=cluster_live]; webcomp -> other [ltail=cluster_enhancer, lhead=cluster_other, condition="attach listeners, observers"];
+
+  // The checkpoints they send.
+  js404 -> top [ltail=cluster_js]; index -> error [ltail=cluster_enhancer]; index -> cwv [ltail=cluster_enhancer]; index -> others [ltail=cluster_enhancer];
+  others -> databus [ltail=cluster_collector]; others -> bigquery [ltail=cluster_collector]; others -> coralogix [ltail=cluster_collector];
+
+  // Who analyzes them.
+  bundler -> databus [dir=both];
+  bundler -> c_explorer -> explorer [dir=none]; bundler -> c_oversight -> oversight [dir=none]; bundler -> c_spacecat -> spacecat [dir=none];
+}
