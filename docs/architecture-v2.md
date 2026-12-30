@@ -18,7 +18,7 @@ Helix 2 was introduced as "Helix Pages", a simple, opinionated configuration of 
 
 [Helix 3](#helix-3) is an evolution that simplifies the architecture to increase the overall performance and availability of the service. Helix 2 will be phased out over the coming months.
 
-![](./Franklin%20Architecture/Helix%202%20Stack.png)
+![Helix 2 Stack](./diagrams/helix-2-stack.svg)
 
 The Helix 2 architecture is annotated when significant changes have been made in Helix 3. The annotations explain why the changes have been necessary.
 

@@ -1,0 +1,159 @@
+// Who delivers, authors and observes a site in Helix 5, and what they share.
+// How to change and render it: README.md
+digraph {
+  label="Helix 5 Stack (AWS)";
+  subgraph cluster_edge {
+    at="400,418,1310,831"; label="EDGE"; labeljust=r; tint=green;
+    visitor [at="460,75,78,78", fmc=person, label="Visitor"];
+    c_visit [at="460,146", fmc=channel, request=true, label=""];
+    byocdn [at="460,206,78,56", label="BYO CDN"];
+    byocache [at="584,206,110,56", fmc=storage, label="Cache"];
+    c_outer [at="460,348", fmc=channel, request=true, label=""];
+    c_sampled [at="393,146", fmc=channel, request=true, label="(Sampled)"];
+    dns [at="335,206,110,56", fmc=storage, label="Google Cloud DNS"];
+    outer [at="198,473,884,136", label="Outer CDN\n*.aem.live, *.aem.page"];
+    outercache [at="726,513,110,56", fmc=storage, label="Cache"];
+    c_rum [at="-155,619", fmc=channel, request=true, label=""];
+    c_media [at="19,619", fmc=channel, request=true, label=""];
+    c_config [at="198,619", fmc=channel, request=true, label=""];
+    c_pipe [at="378,619", fmc=channel, request=true, label=""];
+    c_static [at="556,619", fmc=channel, request=true, label=""];
+    rum [at="-161,724,166,55", label="RUM\nrum.aem.page"];
+    mediacdn [at="20,724,166,55", label="Media CDN\nmedia.aem.page"];
+    configcdn [at="199,724,166,55", label="Config CDN\nconfig.aem.page"];
+    pipecdn [at="378,724,166,55", label="Pipeline CDN\npipeline.aem.page"];
+    static [at="558,724,166,55", label="Static (Content and Code)\nstatic.aem.page"];
+    c_configservice [at="124,799", fmc=channel, request=true, label=""];
+    c_pipeline [at="242,799", fmc=channel, request=true, label=""];
+  }
+  subgraph cluster_pipe {
+    at="96,979,1128,291"; label="PIPE"; labeljust=l; tint=cyan;
+    configservice [at="53,881,107,56", label="Config Service"];
+    subgraph cluster_pipeline {
+      at="244,881,214,56"; fmc=agent; label="Pipeline Service";
+      p_html [at="174,892,62,21", label=".html"];
+      p_json [at="243,892,62,21", label=".json"];
+      p_extless [at="312,892,62,21", label="Ext-Less"];
+    }
+    subgraph cluster_s3 {
+      at="199,1055,884,90"; fmc=storage; label="AWS S3";
+      subgraph cluster_media { at="-125,1061,165,60"; fmc=storage; label="Media Bus";
+        media [at="-144,1072,122,21", fmc=storage, label="<content-bus-id-1>"];
+        media2 [at="-78,1072,8,6", fmc=dots];
+        media3 [at="-59,1072,27,21", fmc=storage, label="<n>"];
+      }
+      subgraph cluster_config { at="53,1061,174,60"; fmc=storage; label="Config Bus";
+        config [at="20,1072,86,21", fmc=storage, label="<org-1>"];
+        config2 [at="70,1072,10,6", fmc=dots];
+        config3 [at="104,1072,52,21", fmc=storage, label="<n>"];
+      }
+      subgraph cluster_code { at="233,1061,165,60"; fmc=storage; label="Code Bus";
+        code [at="214,1072,122,21", fmc=storage, label="<owner-repo-ref>"];
+        code2 [at="281,1072,8,6", fmc=dots];
+        code3 [at="300,1072,27,21", fmc=storage, label="<n>"];
+      }
+      subgraph cluster_content { at="473,1061,289,60"; fmc=storage; label="Content Bus";
+        content [at="393,1072,121,21", fmc=storage, label="<content-bus-id-1>"];
+        content2 [at="517,1072,121,21", fmc=storage, label="<content-bus-id-2>"];
+        content3 [at="582,1072,8,6", fmc=dots];
+        content4 [at="601,1072,27,21", fmc=storage, label="<n>"];
+      }
+    }
+  }
+  subgraph cluster_author {
+    at="294,1407,1524,566"; label="AUTHOR"; labeljust=l; tint=pink;
+    subgraph cluster_api {
+      at="199,1193,884,110"; fmc=agent; label="Helix Admin";
+      a_config [at="-188,1195,73,56", label="Config"];
+      a_cache [at="-104,1195,73,56", label="Cache"];
+      a_content [at="-16,1195,78,56", label="Content\nProxy"];
+      a_contentbus [at="73,1195,73,56", label="Content\nBus"];
+      a_lookup [at="157,1195,73,56", label="Lookup"];
+      a_live [at="243,1195,73,56", label="Live"];
+      a_preview [at="329,1195,73,56", label="Preview"];
+      a_index [at="413,1195,73,56", label="Index"];
+      a_code [at="499,1195,73,56", label="Code Bus"];
+      a_logs [at="584,1195,73,56", label="Logs"];
+    }
+    c_gdocs [at="-99,1290", fmc=channel, request=true, label=""];
+    c_html [at="40,1290", fmc=channel, request=true, label=""];
+    c_word [at="179,1290", fmc=channel, request=true, label=""];
+    gdocs [at="-99,1363,120,56", label="Google Docs\nMarkdown Adapter"];
+    html [at="40,1363,120,56", label="HTML\nMarkdown Adapter"];
+    word [at="179,1363,120,56", label="Word\nMarkdown Adapter"];
+    c_sidekick [at="-369,1302", fmc=channel, request=back, label=""];
+    sidekick [at="-369,1379,78,56", label="AEM Sidekick"];
+    c_author1 [at="-369,1493", fmc=channel, request=back, label=""];
+    author [at="-369,1581,78,78", fmc=person, label="Author"];
+    subgraph cluster_byo {
+      at="59,1589,500,130"; fmc=storage; label="BYO Content"; labelloc=b;
+      subgraph cluster_gdrive { at="-81,1581,174,68"; fmc=storage; label="Google Drive"; labelloc=t;
+        docs [at="-119,1590,69,31", fmc=storage, label="Docs"]; sheets [at="-42,1590,69,31", fmc=storage, label="Sheets"]; }
+      htmlprovider [at="52,1581,70,68", fmc=storage, label="HTML Provider"];
+      subgraph cluster_sharepoint { at="188,1581,181,68"; fmc=storage; label="Sharepoint"; labelloc=t;
+        worddocs [at="145,1590,69,31", fmc=storage, label="Word"]; excel [at="231,1590,69,31", fmc=storage, label="Excel"]; }
+    }
+    c_index [at="755,1493", fmc=channel, request=back, label=""];
+    indexer [at="755,1572,88,56", label="Indexer"];
+    subgraph cluster_sqs { at="914,1569,159,120"; fmc=storage; label="AWS SQS"; labelloc=b;
+      indexqueue [at="915,1569,124,60", fmc=storage, label="Index Queue (1:1)"]; }
+  }
+  subgraph cluster_oversight {
+    at="-361,440,213,875"; label="OVERSIGHT"; labeljust=l; tint=yellow;
+    decider [at="-364,75,78,78", fmc=person, label="Decider"];
+    c_decide [at="-364,146", fmc=channel, request=true, label=""];
+    explorer [at="-364,207,78,56", label="Oversight\nExplorer"];
+    c_explore [at="-364,319", fmc=channel, request=true, label=""];
+    bundler [at="-364,432,166,55", label="RUM Bundler"];
+    logs [at="-304,496,73,56", fmc=storage, label="Coralogix"];
+    databus [at="-364,627,127,74", fmc=storage, label="Data Bus (S3)"];
+    bigquery [at="-364,824,127,74", fmc=storage, label="Google BigQuery"];
+  }
+  subgraph cluster_dev {
+    at="858,1097,395,526"; label="DEV"; labeljust=r; tint=blue;
+    c_preview [at="992,974", fmc=channel, request=back, label=""];
+    cli [at="992,1051,78,56", label="Helix CLI"];
+    c_dev [at="992,1128", fmc=channel, request=back, label=""];
+    github [at="809,1229,165,56", fmc=storage, label="GitHub"];
+    developer [at="992,1228,78,78", fmc=person, label="Developer"];
+    c_bot [at="695,1320", fmc=channel, request=back, label=""];
+    bot [at="809,1320,131,56", label="GitHub Bot"];
+  }
+
+  // Delivery: who asks whom, from the visitor down.
+  visitor -> c_visit -> byocdn -> c_outer -> outer [dir=none];
+  visitor -> c_sampled [dir=none, style=dotted]; c_sampled -> byocdn [dir=none, style=dotted];
+  byocdn -> dns [dir=back]; byocdn -> byocache [dir=both]; outer -> outercache [dir=both];
+  outer -> c_rum -> rum [dir=none]; outer -> c_media -> mediacdn [dir=none]; outer -> c_config -> configcdn [dir=none];
+  outer -> c_pipe -> pipecdn [dir=none]; outer -> c_static -> static [dir=none];
+  configcdn -> c_configservice -> configservice [dir=none];
+  pipecdn -> c_pipeline [dir=none]; c_pipeline -> p_html [dir=none, lhead=cluster_pipeline];
+
+  // What they read.
+  mediacdn -> media [dir=back, lhead=cluster_media];
+  configservice -> config [dir=back, lhead=cluster_config];
+  p_html -> config [dir=back, ltail=cluster_pipeline, lhead=cluster_config];
+  p_json -> code [dir=back, ltail=cluster_pipeline, lhead=cluster_code];
+  p_extless -> content [dir=back, ltail=cluster_pipeline, lhead=cluster_content];
+  static -> code [dir=back, lhead=cluster_code]; static -> content [dir=back, lhead=cluster_content];
+
+  // Telemetry.
+  decider -> c_decide -> explorer -> c_explore -> bundler [dir=none];
+  bundler -> databus [dir=both]; rum -> databus; rum -> bigquery; outer -> logs; rum -> logs;
+
+  // Authoring: the service changes the buses and purges the caches.
+  a_cache -> media [dir=both, ltail=cluster_api, lhead=cluster_media];
+  a_contentbus -> config [dir=both, ltail=cluster_api, lhead=cluster_config]; a_live -> code [dir=both, ltail=cluster_api, lhead=cluster_code];
+  a_index -> content [dir=both, ltail=cluster_api, lhead=cluster_content];
+  a_logs -> outercache [ltail=cluster_api]; a_logs -> byocache [ltail=cluster_api];
+  a_content -> c_gdocs -> gdocs [dir=none]; a_content -> c_html -> html [dir=none]; a_content -> c_word -> word [dir=none];
+  gdocs -> docs [dir=back]; html -> htmlprovider [dir=back]; word -> worddocs [dir=back];
+  a_preview -> c_index -> indexer [dir=none]; a_index -> indexqueue; indexer -> indexqueue [dir=both]; indexer -> excel [lhead=cluster_byo];
+  author -> docs [dir=both, lhead=cluster_byo];
+  a_config -> c_sidekick [dir=none, ltail=cluster_api]; c_sidekick -> sidekick -> c_author1 -> author [dir=none];
+  a_live -> excel [ltail=cluster_api, lhead=cluster_byo];
+
+  // Development.
+  outer -> c_preview -> cli [dir=none]; cli -> c_dev -> developer [dir=none];
+  developer -> github [dir=both]; a_logs -> github [dir=back, ltail=cluster_api]; bot -> github [dir=back]; a_code -> c_bot -> bot [dir=none];
+}

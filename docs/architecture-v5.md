@@ -60,7 +60,7 @@ Unless otherwise indicated, inter-service communication is based on HTTPS.
 
 The AWS Delivery Stack is the primary delivery stack for Helix 5. It is responsible for delivering the content to the end user.
 
-![](./Franklin%20Architecture/Helix%205%20Stack%20(AWS).png)
+![Helix 5 Stack (AWS)](./diagrams/helix-5-stack-aws.svg)
 
 #### EDGE on Fastly
 
@@ -128,7 +128,7 @@ processing, the data to Google BigData, Coralogix and to S3 buckets. Each back-e
 Raw Data from S3 is processed using the Rum Bundler and stored in bundles in S3 again, this prepares the data for the Rum Explorer which cruches this data and presents it in
 a Web UI.
 
-![](./Franklin%20Architecture/Operational%20Telemetry.png)
+![Operational Telemetry](./diagrams/operational-telemetry.svg)
 
 Within Operational Telemetry, four big areas are:
 
@@ -178,7 +178,7 @@ The Cloudflare Delivery Stack is the secondary delivery stack for Helix 5. It is
 
 As the main focus of the Helix 5 architecture is the Fastly/AWS Stack, we have not fully modeled the setup, so please refer to this earlier architecture diagram for the details:
 
-![](./Franklin%20Architecture/Franklin%204%20Stack%20(Cloudflare).png)
+![Franklin 4 Stack (Cloudflare)](./diagrams/franklin-4-stack-cloudflare.svg)
 
 The biggest architectural difference is that in Cloudflare, the inner CDN and and the pipeline are combined in a single service that is using a Cloudflare Worker.
 
